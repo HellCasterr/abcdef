@@ -10,7 +10,7 @@ import {
   canisterId,
   idlFactory,
 } from "../../declarations/healers-healthcare-backend";
-import { _SERVICE } from "../../../.dfx/local/canisters/healers-healthcare-backend/service.did";
+import { _SERVICE } from "../../declarations/healers-healthcare-backend/healers-healthcare-backend.did";
 import { useInternetIdentity } from "ic-use-internet-identity";
 
 const actorContext = createActorContext<_SERVICE>();

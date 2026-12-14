@@ -1,3 +1,4 @@
+import { publicAssets } from "./public-assets.mjs";
 import { fileURLToPath, URL } from 'url';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
@@ -21,6 +22,7 @@ export default defineConfig({
     },
   },
   build: {
+    copyPublicDir: false,
     outDir: 'dist',
     emptyOutDir: true,
     sourcemap: false,
@@ -34,6 +36,7 @@ export default defineConfig({
   },
   plugins: [
     react(),
+    publicAssets(),
     environment('all', { prefix: 'CANISTER_' }),
     environment('all', { prefix: 'DFX_' }),
   ],

@@ -65,7 +65,7 @@ const Footer: FC = () => {
             <div className="flex flex-col gap-3">
               <ScrollTo to="features">Our Features</ScrollTo>
               <ScrollTo to="faq">Queries</ScrollTo>
-              <ScrollTo to="downloadMobileApp">Download App</ScrollTo>
+              <ScrollTo to="downloadMobileApp">Mobile App</ScrollTo>
               <ScrollTo to="clients">Our Clients</ScrollTo>
             </div>
           </LinkGroup>

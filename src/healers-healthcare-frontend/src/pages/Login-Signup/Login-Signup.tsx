@@ -7,12 +7,11 @@ import { Input } from "@/components/ui/input"
 import { useNavigate } from 'react-router-dom'
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
-import { Principal } from '@dfinity/principal'
+import { signIn } from './login'
 import { Toggle } from "@/components/ui/toggle"
 import { Mail, Lock, User, X, Building2, Users, ShieldCheck, AlertCircle, CheckCircle2 } from 'lucide-react'
 import { useInternetIdentity } from 'ic-use-internet-identity'
 import { Actor, HttpAgent } from '@dfinity/agent'
-import { AuthClient } from '@dfinity/auth-client'
 import { InterfaceFactory } from '@dfinity/candid/lib/cjs/idl'
 import { idlFactory } from '../../../../declarations/parent_canister/parent_canister.did.js'
 import { _SERVICE } from '../../../../declarations/parent_canister/parent_canister.did.js'
@@ -49,9 +48,8 @@ function LoginSignup() {
   const [showWalletPopup, setShowWalletPopup] = useState(false)
   const [connectedWallet, setConnectedWallet] = useState('')
   const [walletId, setWalletId] = useState('')
-  const [userType, setUserType] = useState('general')
+  const [userType, setUserType] = useState(() => new URLSearchParams(window.location.search).get('role') === 'hospital' ? 'hospital' : 'general')
   const [isLoading, setIsLoading] = useState(false)
-  const [authClient, setAuthClient] = useState<AuthClient | null>(null)
   const [parentActor, setParentActor] = useState<ActorSubclass<_SERVICE> | null>(null)
   const [hospitalNames, setHospitalNames] = useState<string[]>([])
   const [selectedHospital, setSelectedHospital] = useState('')
@@ -62,35 +60,28 @@ function LoginSignup() {
   const navigate = useNavigate()
 
   useEffect(() => {
-    const initAuthClient = async () => {
-      try {
-        const client = await AuthClient.create()
-        setAuthClient(client)
-  
-        const agent = new HttpAgent({ 
-          host: 'https://ic0.app',
-          fetch: (url, options) => {
-            return fetch(url, { ...options, credentials: 'same-origin' })
-          }
-        })
-        //// await agent.fetchRootKey()
-        const actor = Actor.createActor<_SERVICE>(idlFactory as unknown as InterfaceFactory, {
-          agent,
-          canisterId: 'uh4ji-xiaaa-aaaap-qkk7q-cai'
-        });
-        setParentActor(actor)
-
-        // Fetch hospital names
-        const hospitals = await actor.listHospitals()
-        setHospitalNames(hospitals.map(([name, _]) => name))
-      } catch (error) {
-        console.error('Failed to initialize parentActor:', error)
-        setError('Failed to connect to the Internet Computer. Please try again.')
-      }
+    try {
+      const agent = new HttpAgent({ host: 'https://ic0.app' })
+      const actor = Actor.createActor<_SERVICE>(idlFactory as unknown as InterfaceFactory, {
+        agent,
+        canisterId: 'uh4ji-xiaaa-aaaap-qkk7q-cai'
+      })
+      setParentActor(actor)
+    } catch {
+      setError('Unable to connect. Please reload the page.')
     }
-  
-    initAuthClient()
   }, [])
+
+  useEffect(() => {
+    if (isLogin || userType !== 'admin' || !parentActor) return
+    let active = true
+    parentActor.listHospitals().then(hospitals => {
+      if (active) setHospitalNames(hospitals.map(([name]) => name))
+    }).catch(() => {
+      if (active) setError('Unable to load hospitals. Please try again.')
+    })
+    return () => { active = false }
+  }, [isLogin, userType, parentActor])
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -106,41 +97,15 @@ function LoginSignup() {
 
     try {
       if (isLogin) {
-        let canisterIdOpt;
-        // Temporary bypass for login
-        const bypassLogin = false;  // Set this to 'false' in production
-        if (bypassLogin) {
-          // Hardcode values for testing
-          canisterIdOpt = ['grnch-ciaaa-aaaap-qkfqq-cai'];  // Replace with your test canister ID
-          const userType = 'admin';  // Or 'user', depending on your test case
-          console.log('Bypassing login. Using test values.');
+        const session = await signIn(parentActor, userType, email, password)
+        if (!session) throw new Error('Invalid login credentials')
+        if (session.hospitalId) {
+          localStorage.setItem('hospitalCanisterId', session.hospitalId)
         } else {
-          if (userType === 'admin') {
-            canisterIdOpt = await parentActor.loginAdmin(email, password);
-            console.log('Admin Login response:', canisterIdOpt);
-          } else if (userType === 'general') {
-            canisterIdOpt = await parentActor.loginGeneralUser(email, password);
-            console.log('General User Login response:', canisterIdOpt);
-          }
+          localStorage.removeItem('hospitalCanisterId')
         }
-        if (Array.isArray(canisterIdOpt) && canisterIdOpt.length > 0) {
-          const principal = canisterIdOpt[0] as unknown as Principal;
-          const canisterId = principal.toString();
-          console.log('Canister ID:', canisterId);
-          localStorage.setItem('hospitalCanisterId', canisterId);
-          localStorage.setItem('userType', userType);
-          if (userType === 'admin') {
-            navigate('/dashboard');  
-            // navigate('/admin-dashboard');
-          } else if (userType === 'general') {
-          
-            navigate('/user-dashboard');
-          }         
-        } else {
-          // I wanted it to navigate to the /user-dashboard after login, if the login is from the general user
-          // navigate('/user-dashboard');   // temporary bypass for testing
-          throw new Error('Invalid login credentials');
-        }
+        localStorage.setItem('userType', userType)
+        navigate(session.path)
       } else if (userType === 'hospital') {
         const result:string = await parentActor.registerHospital(name, email, password)
         console.log('Hospital Registration result:', result)
@@ -196,13 +161,12 @@ function LoginSignup() {
   }
 
   const handleUserTypeChange = (type: string) => {
-    setIsLoading(true)
+    setError("")
     setUserType(type)
-    setTimeout(() => setIsLoading(false), 500) // Simulating loading effect
   }
 
   const formVariants = {
-    initial: { opacity: 0, y: 20 },
+    initial: { opacity: 1, y: 0 },
     animate: { opacity: 1, y: 0 },
     exit: { opacity: 0, y: -20 },
     transition: { duration: 0.4 }
@@ -262,7 +226,7 @@ function LoginSignup() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-black via-[#3c95d4] to-[#0b0245] flex flex-col lg:flex-row justify-center items-center">
       {/* Left half - gradient placeholder (hidden on mobile and tablet) */}
-      <img src='HealersHealthcareOfficialLogo.png' alt='LoginImg' className="hidden lg:flex m-5 rounded-lg lg:w-1/2 size-80" >
+      <img src='HealersHealthcareOfficialLogo.png' alt='Healers Healthcare' className="hidden lg:flex m-5 rounded-lg lg:w-5/12 h-auto" >
 
         {/* You can replace this div with an actual image when available */}
       </img>
@@ -293,11 +257,11 @@ function LoginSignup() {
             </Toggle>
           </div>
           <motion.div
-            initial={{ opacity: 0, scale: 0.9 }}
+            initial={false}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ duration: 0.5 }}
           >
-            <Card className="bg-transparent backdrop-blur-md border-white/20 text-white shadow-2xl">
+            <Card className="bg-slate-950/70 backdrop-blur-md border-white/20 text-white shadow-2xl">
               <CardHeader>
                 <CardTitle className="text-3xl font-bold text-center mb-2">
                   {isLogin ? 'Welcome Back' : 'Create Account'}
@@ -305,7 +269,7 @@ function LoginSignup() {
                 <CardDescription className="text-center text-gray-200 mb-6">
                   {isLogin ? 'Enter your credentials to access your account' : 'Sign up to get started'}
                 </CardDescription>
-                <div className="flex justify-center space-x-2 mb-6">
+                <div className="flex flex-wrap justify-center gap-2 mb-6">
                   {isLogin && (
                     <Toggle
                       pressed={userType === 'hospital'}
@@ -418,7 +382,7 @@ function LoginSignup() {
                           <Mail className="absolute left-3 top-1/2 transform -translate-y-1/2 text-white" size={18} />
                           <Input
                             id="email"
-                            type="email"
+                            type="email" autoComplete="username" required
                             placeholder="you@example.com"
                             value={email}
                             onChange={(e) => setEmail(e.target.value)}
@@ -432,7 +396,7 @@ function LoginSignup() {
                           <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 text-white" size={18} />
                           <Input
                             id="password"
-                            type="password"
+                            type="password" autoComplete={isLogin ? "current-password" : "new-password"} required
                             placeholder="••••••••"
                             value={password}
                             onChange={(e) => setPassword(e.target.value)}

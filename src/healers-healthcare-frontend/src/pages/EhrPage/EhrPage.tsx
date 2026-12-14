@@ -39,7 +39,6 @@ import { Sheet, SheetContent, SheetTrigger } from "../../components/ui/sheet"
 import { Transition, Dialog as HeadlessDialog, Dialog, DialogPanel, DialogTitle, TransitionChild } from '@headlessui/react'
 import { Toaster } from "../../components/ui/sonner"
 import GridPattern from "../../components/magicui/grid-pattern";
-import { healers_healthcare_backend } from "../../../../declarations/healers-healthcare-backend";
 import { idlFactory } from '../../../../declarations/healers-healthcare-backend/healers-healthcare-backend.did.js'
 import { Actor, HttpAgent } from '@dfinity/agent';
 import { useLocation } from 'react-router-dom';
@@ -261,7 +260,7 @@ export default function PatientHealthRecord() {
         newPatient.height,
         newPatient.weight,
         newPatient.medicalHistories,
-        newPatient.testReports
+        newPatient.testReports.map(report => ({ ...report, file: Uint8Array.from(report.file) }))
       );
       
       console.log('Patient added successfully, result:', result);

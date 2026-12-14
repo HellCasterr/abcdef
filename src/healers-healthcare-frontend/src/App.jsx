@@ -1,149 +1,63 @@
+import { lazy, Suspense } from "react"
+import { createBrowserRouter, Outlet, RouterProvider } from "react-router-dom"
+import { ThemeProvider } from "./components/ThemeProvider/theme-provider"
 
+const IdentityProvider = lazy(async () => {
+  const { InternetIdentityProvider } = await import("ic-use-internet-identity")
+  return { default: InternetIdentityProvider }
+})
 
-import {
-  createBrowserRouter,
-  RouterProvider,
-} from "react-router-dom"
-
-import { ThemeProvider } from "../src/components/ThemeProvider/theme-provider"
-// import LandingPage from "./pages/LandingPage/LandingPage";
-import Ehr from "./pages/EhrPage/EhrPage";
-import DoctorDashboard from "./pages/DoctorDashboard/DoctorDashboard";
-import InventoryPage from "./pages/Inventory/InventoryPage";
-import Appointments from "./pages/Appointments/Appointments";
-import PatientDetails from "./components/PatientRecord1";
-import MedicalHistory from "./components/MedicalHistory";
-import DoctorDetails from "./components/DoctorInfo";
-import TestReport from "./components/TestReport";
-import GeneralUserDashboard from './pages/DashboardPage/GeneralUserDashboard'
-import DoctorAppointments from "./pages/DoctorPages/AppointmentsPage/DoctorAppointments";
-import Dashboard from "./pages/DashboardPage/Dashboard";
-import InternetIdentity from "./pages/Login-Signup/InternetIdentity"
-import LoginSignup from "./pages/Login-Signup/Login-Signup"
-import MetaMaskAuth from "./pages/Login-Signup/Metamask"
-import Medications from "./pages/Medications/medications"
-import Emergency from "./pages/Emergency/emergency"
-import Telemedicine from "./pages/Telemedicine/telly-medicine"
-import MedDocs from "./pages/MedDocs/med-docs"
-
-import LandingPage from "./pages/LandingPage/LandingPage";
-import Marketplace from "./pages/Marketplace/marketplace";
-
-
-
-function App() {
-
-  const router = createBrowserRouter([
-    
-    // other pages....
-    {
-      path: "/",
-      element: <LandingPage />,
-
-    },
-    {
-      path: "/login",
-      element: <LoginSignup />,
-
-    },
-    {
-      path: "/medications",
-      element: <Medications/>,
-    },
-    {
-      path: "/telemedicine",
-      element: <Telemedicine/>,
-    },
-    {
-      path: "/med-docs",
-      element: <MedDocs/>,
-    },
-    {
-      path: "/marketplace",
-      element: <Marketplace/>,
-    },
-    {
-      path: "/internetidentity",
-      element:<InternetIdentity/>
-    },
-    {
-      path: "/emergency",
-      element: <Emergency/>,
-    },
-    {
-      path: "/metamask",
-      element:<MetaMaskAuth/>
-    },
-    {
-      path: "/dashboard",
-      element: <Dashboard />,
-    },
-    {
-      path: "/user-dashboard",
-      element: <GeneralUserDashboard></GeneralUserDashboard>,
-    },
-    // other pages....
-    {
-      path: "/health-records",
-      element: <Ehr />,
-    },
-
-    {
-      path: "/doctor-dashboard",
-      element: <DoctorDashboard />,
-    },
-
-    {
-      path: "/inventory",
-      element: <InventoryPage />,
-    },
-    
-
-    {
-      path: "/appointments",
-      element: <Appointments />,
-    },
-    {
-      path: "/patient/:id",
-      element: <PatientDetails />
-    },
-    {
-      path: "/patient/:id/medical-history",
-      element: <MedicalHistory />
-    },
-    {
-      path: "/patient/:id/test-report",
-      element: <TestReport />
-    },
-    {
-      path: "/doctor/:id",
-      element: <DoctorDetails/>
-    },
-    {
-      path:"/doctor-appointments",
-      element: <DoctorAppointments />
-    },
-
-    {
-      path: "*",
-      
-      element: <h1>404</h1>,
-    }
-
-
-  ])
-
-
+function Recovery({ missing = false }) {
   return (
-    <div className="overflow-hidden">
-      <ThemeProvider defaultTheme="dark" storageKey="vite-ui-theme">
-
-      <RouterProvider router={router} />
-      </ThemeProvider>
-
-      
-    </div>
+    <main className="grid min-h-screen place-content-center gap-4 bg-slate-950 px-6 text-center text-white">
+      <h1 className="text-2xl">{missing ? "Page not found" : "This page could not load"}</h1>
+      {!missing && <button onClick={() => window.location.reload()}>Try again</button>}
+      <a href="/" className="underline">Return to Healers Healthcare</a>
+    </main>
   )
 }
 
-export default App;
+function page(path, load) {
+  const Page = lazy(load)
+  return { path, element: <Page />, errorElement: <Recovery /> }
+}
+
+const router = createBrowserRouter([
+  page("/", () => import("./pages/LandingPage/LandingPage")),
+  {
+    element: <IdentityProvider><Outlet /></IdentityProvider>,
+    errorElement: <Recovery />,
+    children: [
+      page("/login", () => import("./pages/Login-Signup/Login-Signup")),
+      page("/internetidentity", () => import("./pages/Login-Signup/InternetIdentity")),
+    ],
+  },
+  page("/metamask", () => import("./pages/Login-Signup/Metamask")),
+  page("/dashboard", () => import("./pages/DashboardPage/Dashboard")),
+  page("/user-dashboard", () => import("./pages/DashboardPage/GeneralUserDashboard")),
+  page("/doctor-dashboard", () => import("./pages/DoctorDashboard/DoctorDashboard")),
+  page("/doctor-appointments", () => import("./pages/DoctorPages/AppointmentsPage/DoctorAppointments")),
+  page("/health-records", () => import("./pages/EhrPage/EhrPage")),
+  page("/inventory", () => import("./pages/Inventory/InventoryPage")),
+  page("/appointments", () => import("./pages/Appointments/Appointments")),
+  page("/patient/:id", () => import("./components/PatientRecord1")),
+  page("/patient/:id/medical-history", () => import("./components/MedicalHistory")),
+  page("/patient/:id/test-report", () => import("./components/TestReport")),
+  page("/doctor/:id", () => import("./components/DoctorInfo")),
+  page("/medications", () => import("./pages/Medications/medications")),
+  page("/telemedicine", () => import("./pages/Telemedicine/telly-medicine")),
+  page("/med-docs", () => import("./pages/MedDocs/med-docs")),
+  page("/marketplace", () => import("./pages/Marketplace/marketplace")),
+  page("/emergency", () => import("./pages/Emergency/emergency")),
+  { path: "*", element: <Recovery missing /> },
+])
+
+export default function App() {
+  return (
+    <ThemeProvider defaultTheme="dark" storageKey="vite-ui-theme">
+      <Suspense fallback={<p className="p-8 text-foreground bg-background" role="status">Loading Healers…</p>}>
+        <RouterProvider router={router} />
+      </Suspense>
+    </ThemeProvider>
+  )
+}

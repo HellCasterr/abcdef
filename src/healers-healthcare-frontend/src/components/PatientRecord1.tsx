@@ -13,8 +13,7 @@ import { Separator } from "./ui/separator"
 import { Toaster } from "./ui/sonner"
 import { toast } from "sonner"
 import { Badge } from "./ui/badge"
-import { User, MapPin, Droplet, Ruler, Weight, FileText, Calendar, Send, Menu, BackpackIcon, Cake, TrendingUp, UserCog, Package } from 'lucide-react'
-import Lottie from 'lottie-react';
+import { Activity, User, MapPin, Droplet, Ruler, Weight, FileText, Calendar, Send, Menu, BackpackIcon, Cake, TrendingUp, UserCog, Package } from 'lucide-react'
 import { BarChart, Bar, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts'
 import { MouseParallax } from "react-just-parallax"
 // import { gradient } from '../assets'
@@ -22,13 +21,10 @@ import { Sheet, SheetContent, SheetTrigger } from './ui/sheet'
 import { motion } from 'framer-motion'
 import { BorderBeam } from './magicui/border-beam'
 import Ripple from './magicui/ripple'
-import animationData from '../components/lotties/medical4.json'
-import animationData2 from '../components/lotties/medical3.json'
 //import { AiFillHeart } from 'react-icons/ai'
 import { Principal } from '@dfinity/principal'
 import { idlFactory } from '../../../declarations/healers-healthcare-backend/healers-healthcare-backend.did.js'
 import { _SERVICE as HospitalService } from '../../../declarations/healers-healthcare-backend/healers-healthcare-backend.did'
-import { healers_healthcare_backend } from "../../../.././src/declarations/healers-healthcare-backend";
 import { Actor, HttpAgent } from '@dfinity/agent';
 import { InterfaceFactory } from '@dfinity/candid/lib/cjs/idl'
 import { 
@@ -79,22 +75,6 @@ interface PatientInfoProps {
   patientId: string; // Define the type of patientId
 }
 
-const defaultOptions = {
-  loop: true,
-  autoplay: true,
-  animationData: animationData,
-  rendererSettings: {
-    preserveAspectRatio: 'xMidYMid slice'
-  }
-};
-const defaultOptions2 = {
-  loop: true,
-  autoplay: true,
-  animationData: animationData2,
-  rendererSettings: {
-    preserveAspectRatio: 'xMidYMid slice'
-  }
-};
 interface MedicalHistory  {
   pharmacy: string;
   physician: string;
@@ -303,7 +283,7 @@ export default function PatientDetails() {
           [editedData.height],
           [editedData.weight],
           [editedData.medicalHistories],
-          [editedData.testReports]
+          [editedData.testReports.map(report => ({ ...report, file: Uint8Array.from(report.file) }))]
         );
   
         if (updatedPatient && updatedPatient.length > 0) {
@@ -853,11 +833,7 @@ const firstAppointment = appointmentsData[0] || {};
               
               className="w-full h-[45vh]  hover:scale-105 transition-all duration-150  backdrop-blur-lg bg-[#2d2d2d35]  rounded-lg flex items-center justify-center cursor-pointer p-20"
             >
-                <Lottie
-                animationData={defaultOptions.animationData}
-        height={150}
-        width={150}
-      />
+                <Activity aria-hidden="true" className="mr-4 size-12 shrink-0 text-cyan-400" />
               <div className="text-center">
                 {/* <FileText className="text-[#155956] w-16 h-16 mb-4 mx-auto" /> */}
                 <span className="text-2xl font-semibold">Medical History</span>
@@ -871,11 +847,7 @@ const firstAppointment = appointmentsData[0] || {};
               
               className="w-full h-[45vh] backdrop-blur-lg bg-[#2d2d2d35] hover:scale-105 transition-all duration-150 rounded-lg flex items-center justify-center cursor-pointer p-20"
             >
-                <Lottie
-                animationData={defaultOptions2.animationData}
-        height={50}
-        width={50}
-      />
+                <FileText aria-hidden="true" className="mr-4 size-12 shrink-0 text-cyan-400" />
               <div className="text-center">
                 {/* <FileText className="text-[#155956] w-16 h-16 mb-4 mx-auto" /> */}
                 <span className="text-2xl font-semibold">Test Reports</span>
