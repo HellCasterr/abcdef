@@ -7,7 +7,7 @@
     "dev": "vite",
     "setup": "npm i && dfx canister create healers-healthcare-backend && dfx generate healers-healthcare-backend && dfx deploy",
     "start": "vite --port 3000",
-    "prebuild": "dfx generate",
+    "prebuild": "node prepare-bindings.mjs",
     "build": "tsc && vite build",
     "lint": "eslint .",
     "preview": "vite preview",
